@@ -33,7 +33,7 @@ tools/test_build.py  pytest coverage for the index derivation (no toolchain need
 packaging/deb-version.py   git-describe-derived package version (see fpgas.online-tt)
 nfpm.yaml                  packages bundle/ as the fpgas-online-tt-demos deb
 
-.github/workflows/ci.yml        lint, test, build (bundle + cocotb + deb) on every push/PR
+.github/workflows/ci.yml        lint, test, sim (cocotb), build (bundle + deb) on every push/PR
 .github/workflows/build-deb.yml publish the deb to the current series' rolling release
 ```
 
@@ -66,8 +66,8 @@ description, test procedure, and pin table.
    ```
    uv run make -C demos/<name>/test
    ```
-7. `uv run pytest -q` and `uv run ruff check tools` must stay green. Open a PR; CI runs the
-   full build + every demo's cocotb suite + a trial deb build.
+7. `uv run pytest -q` and `uv run ruff check .` must stay green. Open a PR; CI runs the full
+   build + every demo's cocotb suite + a trial deb build.
 
 ## Build flow
 
@@ -101,12 +101,16 @@ named `yosys`, `nextpnr-ice40`, `icepack`. CI always uses
 
 `.github/workflows/ci.yml` (workflow name `CI`) runs on every push and PR:
 
-- **lint** — `ruff check tools`
+- **lint** — `ruff check .` (the repo's own pinned ruff via `uv sync`, not a floating latest)
 - **test** — `pytest tools` (the index-derivation unit tests, no toolchain needed)
-- **build** — installs oss-cad-suite, builds every demo into `bundle/`, runs
-  `make -C demos/<name>/test` for each demo that has one, uploads `bundle/` as a build
-  artifact, then builds and uploads a trial `fpgas-online-tt-demos` deb with `nfpm` (this
-  exercises the exact packaging path used for real releases, without publishing anything).
+- **sim** — `make -C demos/<name>/test` for each demo that has one, using Ubuntu's packaged
+  `iverilog` (deliberately *not* oss-cad-suite — see the comment in `ci.yml`: oss-cad-suite's
+  `vvp` wrapper points cocotb's embedded Python at its own bundled cocotb build, which breaks
+  a `uv sync`-installed cocotb 1.9 VPI module).
+- **build** — installs a pinned oss-cad-suite, builds every demo into `bundle/`, uploads it as
+  a build artifact, then builds and uploads a trial `fpgas-online-tt-demos` deb with a pinned,
+  checksum-verified `nfpm` (this exercises the exact packaging path used for real releases,
+  without publishing anything).
 
 `.github/workflows/build-deb.yml` follows the same rolling-release pattern as
 [`fpgas.online-tt`](https://github.com/fpgas-online/fpgas.online-tt): it triggers on a
@@ -119,12 +123,14 @@ green build just uploads a new asset to it (`gh release upload "$SERIES" dist/*.
 --clobber`), so the package version (from `packaging/deb-version.py`, `git describe`) climbs
 monotonically with every commit on `main` without any manual version bump.
 
-The [`fpgas-online/apt`](https://github.com/fpgas-online/apt) repo polls all `fpgas-online`
-releases on a schedule (every 15 minutes) and pulls in any asset it doesn't already have, so a
-green `main` build reaches the apt repo — and from there, Pi nodes that poll it — without any
-token or manual step in this repo. Updating a demo (or adding a new one) is exactly "merge a
-PR to `main`": the next scheduled apt pull picks up the new deb, and Pi nodes upgrade it on
-their next package-manager run.
+The [`fpgas-online/apt`](https://github.com/fpgas-online/apt) repo polls the repos listed in
+its `tools/package_sources.toml` (this repo is one of them, as
+`"fpgas-online-tt-demos" = "fpgas-online/tinytapeout-fpga-demos"`) on a schedule (every 15
+minutes) and pulls in any release asset it doesn't already have, so a green `main` build
+reaches the apt repo — and from there, Pi nodes that poll it — without any token or manual
+step in this repo. Updating a demo (or adding a new one) is exactly "merge a PR to `main`":
+the next scheduled apt pull picks up the new deb, and Pi nodes upgrade it on their next
+package-manager run.
 
 ## Attribution
 
