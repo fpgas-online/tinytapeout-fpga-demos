@@ -1,0 +1,49 @@
+# Tiny Tapeout project information
+project:
+  title:        "Tiny Tapeout Factory Test"
+  author:       "Sylvain Munaut (Tiny Tapeout)"
+  discord:      ""
+  description:  "Factory test design: free-running 8-bit counter, or loopback from the bidirectional pins"
+  language:     "Verilog"
+  clock_hz:     0
+
+  tiles: "1x1"
+
+  top_module:  "tt_um_factory_test"
+
+  source_files:
+    - "tt_um_factory_test.v"
+
+pinout:
+  # Inputs
+  ui[0]: "Mode select: 1 = counter, 0 = loopback of uio_in"
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: ""
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
+
+  # Outputs
+  uo[0]: "Counter bit 0, or uio_in[0] in loopback mode"
+  uo[1]: "Counter bit 1, or uio_in[1] in loopback mode"
+  uo[2]: "Counter bit 2, or uio_in[2] in loopback mode"
+  uo[3]: "Counter bit 3, or uio_in[3] in loopback mode"
+  uo[4]: "Counter bit 4, or uio_in[4] in loopback mode"
+  uo[5]: "Counter bit 5, or uio_in[5] in loopback mode"
+  uo[6]: "Counter bit 6, or uio_in[6] in loopback mode"
+  uo[7]: "Counter bit 7, or uio_in[7] in loopback mode"
+
+  # Bidirectional pins
+  uio[0]: "Counter bit 0 (output when ui[0]=1), else loopback input 0"
+  uio[1]: "Counter bit 1 (output when ui[0]=1), else loopback input 1"
+  uio[2]: "Counter bit 2 (output when ui[0]=1), else loopback input 2"
+  uio[3]: "Counter bit 3 (output when ui[0]=1), else loopback input 3"
+  uio[4]: "Counter bit 4 (output when ui[0]=1), else loopback input 4"
+  uio[5]: "Counter bit 5 (output when ui[0]=1), else loopback input 5"
+  uio[6]: "Counter bit 6 (output when ui[0]=1), else loopback input 6"
+  uio[7]: "Counter bit 7 (output when ui[0]=1), else loopback input 7"
+
+# Do not change!
+yaml_version: 6
