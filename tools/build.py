@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 HARNESS = ROOT / "harness"
 REPO_URL = "https://github.com/fpgas-online/tinytapeout-fpga-demos"
 PLACEHOLDER = "__tt_um_placeholder"
+NAME_RE = re.compile(r"[a-z0-9_]{1,40}")
+MAX_BITSTREAM_BYTES = 262144  # iCE40UP5K SPI flash image budget
 
 
 def demo_entry(info: dict) -> dict:
@@ -50,18 +53,23 @@ def discover(demos_dir: Path) -> list[tuple[Path, dict]]:
     return out
 
 
-def commands(work: Path, top: str, sources: list[Path]) -> list[list[str]]:
+def commands(work: Path, sources: list[Path], freq_mhz: float | None = None) -> list[list[str]]:
+    nextpnr = ["nextpnr-ice40", "--up5k", "--package", "sg48", "--pcf-allow-unconstrained",
+               "--pcf", str(HARNESS / "tt_fpga_fabricfox.pcf"),
+               "--json", str(work / "out.json"), "--asc", str(work / "out.asc")]
+    if freq_mhz:  # target frequency, so the Fmax/timing report in the (non -q) log is meaningful
+        nextpnr += ["--freq", str(freq_mhz)]
     return [
         ["yosys", "-q", "-l", str(work / "yosys.log"), "-p", f"synth_ice40 -top tt_fpga_top -json {work / 'out.json'}",
          str(work / "tt_fpga_top.v"), *map(str, sources)],
-        ["nextpnr-ice40", "-q", "--up5k", "--package", "sg48", "--pcf-allow-unconstrained", "--pcf", str(HARNESS / "tt_fpga_fabricfox.pcf"),
-         "--json", str(work / "out.json"), "--asc", str(work / "out.asc")],
+        nextpnr,
         ["icepack", str(work / "out.asc"), str(work / "out.bin")],
     ]
 
 
 def build_one(demo_dir: Path, info: dict, out_dir: Path, work_root: Path) -> Path:
     name = info["project"]["top_module"]
+    assert NAME_RE.fullmatch(name), f"bad top_module {name!r}: must match {NAME_RE.pattern!r}"
     work = work_root / name
     if work.exists():
         shutil.rmtree(work)
@@ -69,7 +77,9 @@ def build_one(demo_dir: Path, info: dict, out_dir: Path, work_root: Path) -> Pat
     top = (HARNESS / "tt_fpga_top.v").read_text().replace(PLACEHOLDER, name)
     (work / "tt_fpga_top.v").write_text(top)
     sources = [demo_dir / "src" / s for s in info["project"]["source_files"]]
-    for cmd in commands(work, name, sources):
+    clock_hz = info["project"].get("clock_hz")
+    freq_mhz = clock_hz / 1_000_000 if clock_hz else None
+    for cmd in commands(work, sources, freq_mhz):
         print("+", " ".join(cmd), flush=True)
         subprocess.run(cmd, check=True)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -77,6 +87,7 @@ def build_one(demo_dir: Path, info: dict, out_dir: Path, work_root: Path) -> Pat
     shutil.copyfile(work / "out.bin", dst)
     data = dst.read_bytes()
     assert b"\x7e\xaa\x99\x7e" in data[:68], f"{dst}: no iCE40 preamble"
+    assert len(data) <= MAX_BITSTREAM_BYTES, f"{dst}: {len(data)} bytes > {MAX_BITSTREAM_BYTES} byte budget"
     return dst
 
 
@@ -102,7 +113,9 @@ def main(argv=None) -> int:
     if not a.skip_build:
         for d, info in demos:
             build_one(d, info, a.out, a.work)
-    write_index(discover(a.demos), a.out, a.version)
+    # index.json must describe exactly what's in bundle/: reuse the (possibly --only
+    # filtered) `demos` list rather than re-discovering everything under --demos.
+    write_index(demos, a.out, a.version)
     print(f"bundle: {len(demos)} demo(s) -> {a.out}")
     return 0
 
