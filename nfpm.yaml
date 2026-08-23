@@ -11,3 +11,5 @@ depends:
 contents:
   - src: bundle/
     dst: /usr/share/fpgas-tt/demos/
+    file_info:
+      mode: 0644
