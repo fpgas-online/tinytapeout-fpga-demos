@@ -67,7 +67,7 @@ description, test procedure, and pin table.
    uv run make -C demos/<name>/test
    ```
 7. `uv run pytest -q` and `uv run ruff check .` must stay green. Open a PR; CI runs the full
-   build + every demo's cocotb suite + a trial deb build.
+   build + the cocotb suite of every demo that has a `test/` directory + a trial deb build.
 
 ## Build flow
 
