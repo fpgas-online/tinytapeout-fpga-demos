@@ -32,10 +32,22 @@ permissions:
 
 jobs:
   build:
-    # workflow_run fires on every completion (failure/cancelled too); only a
-    # successful CI run is a release.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # workflow_run fires on every completion of the CI workflow, for ANY branch
+    # (including a fork PR branch that happens to be named "main") and any
+    # conclusion (failure/cancelled too). Only publish for a successful CI run
+    # that was itself triggered by a push to *this* repo's main branch -- a
+    # fork's "main" must never reach this job (it would otherwise check out
+    # attacker-controlled code and run it with contents: write).
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    env:
+      OSS_CAD_SUITE_VERSION: "2026-08-23" # pinned for reproducible bitstreams
+      NFPM_VERSION: "v2.47.0"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +61,8 @@ jobs:
           python-version: "3.11"
       - run: uv sync
       - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: ${{ env.OSS_CAD_SUITE_VERSION }}
 
       - name: Build demo bundle
         run: |
@@ -56,12 +70,16 @@ jobs:
           echo "VERSION=$VERSION"
           uv run python tools/build.py --version "$VERSION"
 
-      - name: Install nfpm
+      - name: Install nfpm (pinned, checksum-verified)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo goreleaser/nfpm --pattern 'nfpm_*_Linux_x86_64.tar.gz' --dir .
-          tar xzf nfpm_*.tar.gz nfpm
+          set -euo pipefail
+          gh release download "$NFPM_VERSION" --repo goreleaser/nfpm \
+            --pattern 'nfpm_*_Linux_x86_64.tar.gz' --pattern 'checksums.txt' --dir .
+          grep '_Linux_x86_64\.tar\.gz$' checksums.txt > nfpm.sha256
+          sha256sum -c nfpm.sha256
+          tar xzf nfpm_*_Linux_x86_64.tar.gz nfpm
           chmod +x nfpm
 
       - name: Build deb (arch all)
