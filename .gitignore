@@ -4,6 +4,7 @@ build/
 dist/
 .worktrees/
 __pycache__/
+*.json.bin
 sim_build/
 results.xml
 .superpowers/
