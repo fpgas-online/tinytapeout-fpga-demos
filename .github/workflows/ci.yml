@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: check tools
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      - run: uv run pytest -q
+
+  # Builds every demo (oss-cad-suite: yosys / nextpnr-ice40 / icepack) into
+  # bundle/, runs each demo's cocotb testbench (oss-cad-suite also provides
+  # iverilog; cocotb itself comes from the project's dev dependency group via
+  # `uv sync`), then packages bundle/ as the fpgas-online-tt-demos deb so a
+  # broken build or a red testbench fails CI before build-deb.yml publishes.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history + tags so deb-version.py can describe
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+
+      - name: Build demo bundle
+        run: |
+          VERSION="$(uv run python packaging/deb-version.py)"
+          echo "VERSION=$VERSION"
+          uv run python tools/build.py --version "$VERSION"
+
+      - name: Run cocotb tests
+        run: |
+          set -euo pipefail
+          for d in demos/*/; do
+            if [ -d "${d}test" ]; then
+              echo "::group::cocotb: $d"
+              uv run make -C "${d}test"
+              echo "::endgroup::"
+            fi
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: bundle/
+
+      - name: Install nfpm
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo goreleaser/nfpm --pattern 'nfpm_*_Linux_x86_64.tar.gz' --dir .
+          tar xzf nfpm_*.tar.gz nfpm
+          chmod +x nfpm
+
+      - name: Build deb (arch all)
+        run: |
+          VERSION="$(uv run python packaging/deb-version.py)"
+          export VERSION
+          echo "VERSION=$VERSION"
+          mkdir -p dist
+          ./nfpm package --packager deb --target dist/
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-package-pr
+          path: dist/*.deb
