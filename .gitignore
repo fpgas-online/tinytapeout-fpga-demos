@@ -8,3 +8,5 @@ __pycache__/
 sim_build/
 results.xml
 .superpowers/
+*.vcd
+.scratch/
