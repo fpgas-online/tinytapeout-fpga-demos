@@ -2,6 +2,9 @@
 # See https://docs.cocotb.org/en/stable/quickstart.html for more info.
 #
 # Run with:  uv run make -C demos/tt_um_counter_7seg/test
+#
+# tb.v only writes tb.vcd when the +vcd plusarg is passed:
+#   uv run make -C demos/tt_um_counter_7seg/test PLUSARGS=+vcd
 
 SIM ?= icarus
 TOPLEVEL_LANG ?= verilog

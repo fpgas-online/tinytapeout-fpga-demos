@@ -66,9 +66,9 @@ module tt_um_uart_hello (
   reg  [6:0] baud_cnt;   // 0 .. BaudDiv-1
   reg  [4:0] char_idx;   // index into the message
   reg [19:0] gap_cnt;    // idle time since the last message
-  reg  [1:0] send_sync;  // synchroniser + edge detector for ui_in[0]
+  reg  [2:0] send_sync;  // two-flop synchroniser (bits 1:0) plus a delay for edge detection
 
-  wire send_edge  = send_sync[0] & ~send_sync[1];
+  wire send_edge   = send_sync[1] & ~send_sync[2];  // rising edge of the synchronised input
   wire gap_expired = (gap_cnt == GapTop);
 
   always @(posedge clk) begin
@@ -80,9 +80,9 @@ module tt_um_uart_hello (
       baud_cnt  <= 7'd0;
       char_idx  <= 5'd0;
       gap_cnt   <= 20'd0;
-      send_sync <= 2'b00;
+      send_sync <= 3'b000;
     end else begin
-      send_sync <= {send_sync[0], ui_in[0]};
+      send_sync <= {send_sync[1:0], ui_in[0]};
 
       if (!busy) begin
         tx <= 1'b1;

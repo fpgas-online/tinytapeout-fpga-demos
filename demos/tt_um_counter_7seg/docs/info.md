@@ -8,8 +8,8 @@ advances once every `2**ui[3:0]` clock cycles. With `ui[3:0]` = 0 it advances on
 cycle, with `ui[3:0]` = 4 every 16 cycles, and so on up to every 32768 cycles.
 
 `ui[7]` pauses the count: the current digit is held for as long as the input is high, and the
-decimal point lights up to show that the counter is frozen. Releasing it resumes counting
-from where it stopped (the prescaler carries on, it is not restarted).
+decimal point lights up to show that the counter is frozen. The prescaler is frozen with it, so
+releasing the input resumes counting exactly where it stopped.
 
 The segment outputs are active-high and use the Tiny Tapeout 7-segment PMOD order:
 `uo[0]` = segment A, through `uo[6]` = segment G, with `uo[7]` = decimal point.

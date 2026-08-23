@@ -7,10 +7,14 @@
    wires the cocotb test in test.py can drive and check. */
 module tb ();
 
-  // Dump the signals to a VCD file. You can view it with gtkwave or surfer.
+  // Dump the signals to a VCD file you can view with gtkwave or surfer. Off unless asked
+  // for, so that long tests do not write hundreds of megabytes on every CI run:
+  //   uv run make -C <this directory> PLUSARGS=+vcd
   initial begin
-    $dumpfile("tb.vcd");
-    $dumpvars(0, tb);
+    if ($test$plusargs("vcd")) begin
+      $dumpfile("tb.vcd");
+      $dumpvars(0, tb);
+    end
     #1;
   end
 

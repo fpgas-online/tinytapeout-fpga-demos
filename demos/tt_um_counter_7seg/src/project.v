@@ -21,10 +21,11 @@ module tt_um_counter_7seg (
   wire [3:0] rate  = ui_in[3:0];  // tick every 2**rate clocks
   wire       pause = ui_in[7];    // hold the current digit
 
-  // The prescaler needs to reach 2**15 - 1 for rate = 15.
-  wire [15:0] top = ({15'd0, 1'b1} << rate) - 16'd1;
+  // Mask of the `rate` lowest bits: the prescaler counts 0 .. top, so one tick every
+  // 2**rate clocks. rate = 15 gives the widest count, 0 .. 32767.
+  wire [14:0] top = ~(15'h7FFF << rate);
 
-  reg [15:0] prescale;
+  reg [14:0] prescale;
   reg  [3:0] digit;
 
   // ">=" rather than "==" so that lowering `rate` while the prescaler is already
@@ -33,14 +34,14 @@ module tt_um_counter_7seg (
 
   always @(posedge clk) begin
     if (!rst_n) begin
-      prescale <= 16'd0;
+      prescale <= 15'd0;
       digit    <= 4'd0;
     end else if (!pause) begin
       if (tick) begin
-        prescale <= 16'd0;
+        prescale <= 15'd0;
         digit    <= digit + 4'd1;
       end else begin
-        prescale <= prescale + 16'd1;
+        prescale <= prescale + 15'd1;
       end
     end
   end

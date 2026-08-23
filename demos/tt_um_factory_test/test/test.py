@@ -57,8 +57,9 @@ async def test_loopback_mode(dut):
 async def test_counter_starts_from_zero_after_reset(dut):
     """The counter is cleared by reset."""
     await reset(dut, ui_in=1)
-    # The internal reset is registered, so the count only starts a cycle after rst_n rises.
-    value = int(dut.uo_out.value)
-    assert value < 4, f"counter should restart near zero after reset, got {value}"
+    # reset() releases rst_n and then clocks exactly twice: the first edge registers the
+    # internal reset (the counter is still held at zero), the second is the first counting
+    # edge. So the count is exactly 1 here, and 2 one clock later.
+    assert int(dut.uo_out.value) == 1, f"expected 1 after reset, got {int(dut.uo_out.value)}"
     await tick(dut)
-    assert int(dut.uo_out.value) == (value + 1) & 0xFF
+    assert int(dut.uo_out.value) == 2
