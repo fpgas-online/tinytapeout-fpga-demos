@@ -1,0 +1,28 @@
+# Makefile for the cocotb tests of this demo.
+# See https://docs.cocotb.org/en/stable/quickstart.html for more info.
+#
+# Run with:  uv run make -C demos/tt_um_counter_7seg/test
+#
+# tb.v only writes tb.vcd when the +vcd plusarg is passed:
+#   uv run make -C demos/tt_um_counter_7seg/test PLUSARGS=+vcd
+
+SIM ?= icarus
+TOPLEVEL_LANG ?= verilog
+SRC_DIR = $(PWD)/../src
+PROJECT_SOURCES = project.v
+
+SIM_BUILD = sim_build/rtl
+VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
+
+# Allow sharing configuration between design and testbench via `include`:
+COMPILE_ARGS += -I$(SRC_DIR)
+
+# Include the testbench sources:
+VERILOG_SOURCES += $(PWD)/tb.v
+TOPLEVEL = tb
+
+# MODULE is the basename of the Python test file
+MODULE = test
+
+# include cocotb's make rules to take care of the simulator setup
+include $(shell cocotb-config --makefiles)/Makefile.sim

@@ -1,0 +1,49 @@
+# Tiny Tapeout project information
+project:
+  title:        "UART Hello"
+  author:       "fpgas.online"
+  discord:      ""
+  description:  "9600 baud 8N1 transmitter that sends 'Hello from Tiny Tapeout FPGA' once a second"
+  language:     "Verilog"
+  clock_hz:     1000000
+
+  tiles: "1x1"
+
+  top_module:  "tt_um_uart_hello"
+
+  source_files:
+    - "project.v"
+
+pinout:
+  # Inputs
+  ui[0]: "Send now (rising edge starts the message immediately)"
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: ""
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
+
+  # Outputs
+  uo[0]: "UART TX (9600 8N1, idle high)"
+  uo[1]: "TX busy (high while a message is being sent)"
+  uo[2]: ""
+  uo[3]: ""
+  uo[4]: ""
+  uo[5]: ""
+  uo[6]: ""
+  uo[7]: ""
+
+  # Bidirectional pins
+  uio[0]: ""
+  uio[1]: ""
+  uio[2]: ""
+  uio[3]: ""
+  uio[4]: ""
+  uio[5]: ""
+  uio[6]: ""
+  uio[7]: ""
+
+# Do not change!
+yaml_version: 6

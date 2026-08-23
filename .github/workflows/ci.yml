@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      # Use the repo's own pinned ruff (via uv), not ruff-action's latest, so
+      # lint results are reproducible and match `uv run ruff check .` locally.
+      - run: uv run ruff check .
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      - run: uv run pytest -q
+
+  # Runs every demo's cocotb testbench with Ubuntu's packaged iverilog (like
+  # Tiny Tapeout's own CI), deliberately WITHOUT oss-cad-suite on PATH:
+  # oss-cad-suite's `vvp` is a wrapper that exports PYTHONHOME/PYTHONEXECUTABLE
+  # pointing at its own bundled Python + cocotb build, so a `uv sync`-installed
+  # cocotb 1.9 VPI module can never load correctly under it (observed failure:
+  # `TypeError: load_entry() missing 1 required positional argument: 'argv'`,
+  # i.e. the GPI's compiled entry point calling into a cocotb it wasn't built
+  # against). Keeping this simulation job free of oss-cad-suite avoids that
+  # clash entirely; the `build` job below never runs cocotb.
+  sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Run cocotb tests
+        run: |
+          set -euo pipefail
+          for d in demos/*/; do
+            if [ -d "${d}test" ]; then
+              echo "::group::cocotb: $d"
+              uv run make -C "${d}test"
+              echo "::endgroup::"
+            fi
+          done
+
+  # Builds every demo (oss-cad-suite: yosys / nextpnr-ice40 / icepack) into
+  # bundle/, then packages bundle/ as the fpgas-online-tt-demos deb so a
+  # broken build fails CI before build-deb.yml publishes. No cocotb here —
+  # see the `sim` job above for why.
+  build:
+    runs-on: ubuntu-latest
+    env:
+      OSS_CAD_SUITE_VERSION: "2026-08-23" # pinned for reproducible bitstreams
+      NFPM_VERSION: "v2.47.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history + tags so deb-version.py can describe
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          version: ${{ env.OSS_CAD_SUITE_VERSION }}
+
+      - name: Build demo bundle
+        run: |
+          VERSION="$(uv run python packaging/deb-version.py)"
+          echo "VERSION=$VERSION"
+          uv run python tools/build.py --version "$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: bundle/
+
+      - name: Install nfpm (pinned, checksum-verified)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$NFPM_VERSION" --repo goreleaser/nfpm \
+            --pattern 'nfpm_*_Linux_x86_64.tar.gz' --pattern 'checksums.txt' --dir .
+          grep '_Linux_x86_64\.tar\.gz$' checksums.txt > nfpm.sha256
+          sha256sum -c nfpm.sha256
+          tar xzf nfpm_*_Linux_x86_64.tar.gz nfpm
+          chmod +x nfpm
+
+      - name: Build deb (arch all)
+        run: |
+          VERSION="$(uv run python packaging/deb-version.py)"
+          export VERSION
+          echo "VERSION=$VERSION"
+          mkdir -p dist
+          ./nfpm package --packager deb --target dist/
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-package-pr
+          path: dist/*.deb

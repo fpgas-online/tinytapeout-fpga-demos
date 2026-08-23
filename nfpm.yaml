@@ -1,0 +1,15 @@
+name: fpgas-online-tt-demos
+arch: all
+platform: linux
+version: "${VERSION}"
+maintainer: "fpgas.online <fpgas@fpgas.online>"
+description: "Curated Tiny Tapeout demo bitstreams for the FPGA emulation boards (fpgas.online)"
+homepage: https://github.com/fpgas-online/tinytapeout-fpga-demos
+license: Apache-2.0
+depends:
+  - fpgas-online-tt
+contents:
+  - src: bundle/
+    dst: /usr/share/fpgas-tt/demos/
+    file_info:
+      mode: 0644
