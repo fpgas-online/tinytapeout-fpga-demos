@@ -1,0 +1,9 @@
+.venv/
+bundle/
+build/
+dist/
+.worktrees/
+__pycache__/
+sim_build/
+results.xml
+.superpowers/
