@@ -6,6 +6,7 @@ from tools import build
 INFO = {
     "project": {"title": "Demo A", "author": "fpgas.online", "description": "First", "top_module": "tt_um_demo_a",
                 "clock_hz": 1000, "source_files": ["project.v"]},
+    "camera": "A digit counts.",
     "pinout": {"ui[0]": "a0", "ui[7]": "a7", "uo[0]": "o0", "uio[3]": "b3"},
 }
 
@@ -17,6 +18,21 @@ def test_demo_entry_from_info():
     assert e["repo_url"].endswith("/tree/main/demos/tt_um_demo_a")
     assert e["pinout"]["ui_in"] == ["a0", "", "", "", "", "", "", "a7"]
     assert e["pinout"]["uo_out"][0] == "o0" and e["pinout"]["uio"][3] == "b3" and len(e["pinout"]["uio"]) == 8
+
+
+def test_the_camera_line_is_in_the_entry():
+    assert build.demo_entry(INFO)["camera"] == "A digit counts."
+
+
+@pytest.mark.parametrize("camera", [None, "", "  ", 5])
+def test_a_demo_without_a_camera_line_is_refused(camera):
+    with pytest.raises(AssertionError, match="tt_um_demo_a.*camera"):
+        build.demo_entry({**INFO, "camera": camera})
+
+
+def test_every_demo_here_has_a_camera_line():
+    for _dir, info in build.discover(build.ROOT / "demos"):
+        assert len(build.demo_entry(info)["camera"]) <= build.MAX_CAMERA_CHARS
 
 
 def test_clock_zero_is_null():

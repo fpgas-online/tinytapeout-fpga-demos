@@ -47,6 +47,10 @@ description, test procedure, and pin table.
    template — `project.top_module` must equal `<name>` and match the module name in your
    Verilog; `project.source_files` lists the files under `src/` to synthesize; fill in
    `pinout.ui[0..7]`, `pinout.uo[0..7]`, `pinout.uio[0..7]` — leave unused pins as `""`).
+   Add a `camera` line (ours, at the top level of the file): what a visitor sees on the board's
+   camera after Run with no input touched, and which inputs to try. Watch it on a board first;
+   the build refuses a demo without this line. Prefer a design that shows a change with all
+   inputs at 0: the camera shows a few pictures a second, so about one change a second is good.
 2. Add `src/<top_module>.v` (or `src/project.v` + extra files) using the standard TT
    interface: `ui_in`, `uo_out`, `uio_in`, `uio_out`, `uio_oe`, `ena`, `clk`, `rst_n`. Drive
    `uio_oe = 0` and `uio_out = 0` unless the demo actually uses the bidirectional pins.

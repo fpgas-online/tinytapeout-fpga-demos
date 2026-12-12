@@ -14,9 +14,12 @@ project:
   source_files:
     - "project.v"
 
+# What a visitor sees on the board's camera after Run, with no input touched, and which inputs to try.
+camera: "The segments brighten and dim one after another, about 2 seconds a round. Inputs 0 to 2 make it faster, until it is a steady glow."
+
 pinout:
   # Inputs
-  ui[0]: "Speed bit 0 (phase step every 2^speed PWM periods)"
+  ui[0]: "Speed bit 0 (each step doubles the speed; 0 = slowest)"
   ui[1]: "Speed bit 1"
   ui[2]: "Speed bit 2"
   ui[3]: ""

@@ -14,6 +14,9 @@ project:
   source_files:
     - "project.v"
 
+# What a visitor sees on the board's camera after Run, with no input touched, and which inputs to try.
+camera: "One segment stays lit and a second one blinks once a second, when the text is sent. The text itself needs a serial adapter on the board."
+
 pinout:
   # Inputs
   ui[0]: "Send now (rising edge starts the message immediately)"

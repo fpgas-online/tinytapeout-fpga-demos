@@ -15,6 +15,9 @@ project:
     - "project.v"
     - "hvsync_generator.v"
 
+# What a visitor sees on the board's camera after Run, with no input touched, and which inputs to try.
+camera: "The segments glow steadily. The picture itself needs a VGA screen on the board."
+
 pinout:
   # Inputs
   ui[0]: ""

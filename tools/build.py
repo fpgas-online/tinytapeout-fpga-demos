@@ -24,11 +24,14 @@ REPO_URL = "https://github.com/fpgas-online/tinytapeout-fpga-demos"
 PLACEHOLDER = "__tt_um_placeholder"
 NAME_RE = re.compile(r"[a-z0-9_]{1,40}")
 MAX_BITSTREAM_BYTES = 262144  # iCE40UP5K SPI flash image budget
+MAX_CAMERA_CHARS = 200  # the line stands on a small card
 
 
 def demo_entry(info: dict) -> dict:
     p, pin = info["project"], info.get("pinout", {})
     name = p["top_module"]
+    camera = info.get("camera")  # ours, not in Tiny Tapeout's schema
+    assert isinstance(camera, str) and camera.strip(), f"{name}: info.yaml has no `camera` line (what a visitor sees)"
 
     def arr(prefix):
         return [str(pin.get(f"{prefix}[{i}]", "") or "") for i in range(8)]
@@ -38,6 +41,7 @@ def demo_entry(info: dict) -> dict:
         "title": p.get("title", name),
         "author": p.get("author", ""),
         "description": p.get("description", ""),
+        "camera": camera.strip(),
         "docs_url": f"{REPO_URL}/blob/main/demos/{name}/docs/info.md",
         "repo_url": f"{REPO_URL}/tree/main/demos/{name}",
         "clock_hz": int(p["clock_hz"]) if p.get("clock_hz") else None,

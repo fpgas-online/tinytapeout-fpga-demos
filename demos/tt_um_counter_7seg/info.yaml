@@ -3,9 +3,9 @@ project:
   title:        "7-Segment Hex Counter"
   author:       "fpgas.online"
   discord:      ""
-  description:  "Counts 0-F on a 7-segment display at a selectable rate, with a pause input"
+  description:  "Counts 0-F on a 7-segment display at a selectable speed, with a pause input"
   language:     "Verilog"
-  clock_hz:     10
+  clock_hz:     32768
 
   tiles: "1x1"
 
@@ -14,12 +14,15 @@ project:
   source_files:
     - "project.v"
 
+# What a visitor sees on the board's camera after Run, with no input touched, and which inputs to try.
+camera: "A digit counts 0 to 9, then A to F, one step a second. Inputs 0 to 3 make it faster; input 7 holds the digit and lights the dot."
+
 pinout:
   # Inputs
-  ui[0]: "Rate bit 0 (tick every 2^rate clocks)"
-  ui[1]: "Rate bit 1"
-  ui[2]: "Rate bit 2"
-  ui[3]: "Rate bit 3"
+  ui[0]: "Speed bit 0 (each step doubles the rate; 0 = one digit a second)"
+  ui[1]: "Speed bit 1"
+  ui[2]: "Speed bit 2"
+  ui[3]: "Speed bit 3"
   ui[4]: ""
   ui[5]: ""
   ui[6]: ""

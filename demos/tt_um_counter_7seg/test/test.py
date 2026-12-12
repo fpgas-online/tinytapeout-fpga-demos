@@ -63,8 +63,8 @@ async def test_reset_shows_zero(dut):
 
 @cocotb.test()
 async def test_counts_through_all_sixteen_digits(dut):
-    """With rate = 0 the digit advances every clock and wraps after 16 ticks."""
-    await reset(dut, ui_in=0)
+    """With speed = 15 the digit advances every clock and wraps after 16 ticks."""
+    await reset(dut, ui_in=0x0F)
     for expected in DIGITS[1:] + [DIGITS[0]]:
         await tick(dut)
         assert segments(dut) == expected, f"expected {expected:#09b}, got {segments(dut):#09b}"
@@ -75,26 +75,36 @@ async def test_counts_through_all_sixteen_digits(dut):
 @cocotb.test()
 async def test_pause_holds_the_digit(dut):
     """ui_in[7] freezes the count and lights the decimal point."""
-    await reset(dut, ui_in=0)
+    await reset(dut, ui_in=0x0F)
     await tick(dut, 3)
     held = segments(dut)
     assert held == DIGITS[3]
 
-    dut.ui_in.value = 0x80  # pause, rate = 0
+    dut.ui_in.value = 0x8F  # pause, speed = 15
     for _ in range(20):
         await tick(dut)
         assert segments(dut) == held, "digit changed while paused"
         assert dp(dut) == 1, "decimal point should be lit while paused"
 
-    dut.ui_in.value = 0x00  # resume
+    dut.ui_in.value = 0x0F  # resume
     await tick(dut)
     assert segments(dut) == DIGITS[4], "counting did not resume"
 
 
 @cocotb.test()
-async def test_rate_divider(dut):
-    """rate = 3 means one tick every 8 clocks."""
-    await reset(dut, ui_in=3)
+async def test_inputs_at_zero_count_once_a_second(dut):
+    """speed = 0, what a visitor sees without touching an input: one tick every 32768 clocks, 1 s at clock_hz."""
+    await reset(dut, ui_in=0)
+    await tick(dut, 32767)
+    assert segments(dut) == DIGITS[0], "digit advanced too early"
+    await tick(dut)
+    assert segments(dut) == DIGITS[1], "digit did not advance after 32768 clocks"
+
+
+@cocotb.test()
+async def test_speed_divider(dut):
+    """speed = 12 means one tick every 8 clocks: each step doubles the rate."""
+    await reset(dut, ui_in=12)
     for _ in range(7):
         await tick(dut)
         assert segments(dut) == DIGITS[0], "digit advanced too early"
