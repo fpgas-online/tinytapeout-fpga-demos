@@ -48,7 +48,7 @@ description, test procedure, and pin table.
    Verilog; `project.source_files` lists the files under `src/` to synthesize; fill in
    `pinout.ui[0..7]`, `pinout.uo[0..7]`, `pinout.uio[0..7]` — leave unused pins as `""`).
    Add a `camera` line (ours, at the top level of the file): what a visitor sees on the board's
-   camera after Run with no input touched, and which inputs to try. Watch it on a board first;
+   camera after Run, and which inputs to try. Watch it on a board first;
    the build refuses a demo without this line. Prefer a design that shows a change with all
    inputs at 0: the camera shows a few pictures a second, so about one change a second is good.
 2. Add `src/<top_module>.v` (or `src/project.v` + extra files) using the standard TT

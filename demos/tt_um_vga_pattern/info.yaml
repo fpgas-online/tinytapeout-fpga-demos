@@ -15,7 +15,8 @@ project:
     - "project.v"
     - "hvsync_generator.v"
 
-# What a visitor sees on the board's camera after Run, with no input touched, and which inputs to try.
+# What a visitor sees on the board's camera after Run, and which inputs to try. The inputs keep what the design
+# before left: 0 after the idle display, input 0 set after the factory test (the board's SDK sets it).
 camera: "The segments glow steadily. The picture itself needs a VGA screen on the board."
 
 pinout:

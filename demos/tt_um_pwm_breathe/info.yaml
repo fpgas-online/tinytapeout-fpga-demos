@@ -14,8 +14,9 @@ project:
   source_files:
     - "project.v"
 
-# What a visitor sees on the board's camera after Run, with no input touched, and which inputs to try.
-camera: "The segments brighten and dim one after another, about 2 seconds a round. Inputs 0 to 2 make it faster, until it is a steady glow."
+# What a visitor sees on the board's camera after Run, and which inputs to try. The inputs keep what the design
+# before left: 0 after the idle display, input 0 set after the factory test (the board's SDK sets it).
+camera: "The segments brighten and dim one after another: about 2 seconds a round with the inputs at 0, faster with inputs 0 to 2, at last a steady glow."
 
 pinout:
   # Inputs
