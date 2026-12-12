@@ -19,14 +19,14 @@ module tt_um_pwm_breathe (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  wire [2:0] speed = ui_in[2:0];  // 0 = fastest, 7 = slowest
+  wire [2:0] speed = ui_in[2:0];  // 0 = slowest, 7 = fastest
 
   reg [7:0] pwm_cnt;   // free-running PWM ramp, one 256-clock period per cycle
   reg [7:0] slow;      // counts PWM periods between phase steps
   reg [8:0] phase;     // triangle phase: bit 8 selects the falling half
 
   wire       pwm_wrap = (pwm_cnt == 8'hFF);
-  wire [7:0] slow_top = ({7'd0, 1'b1} << speed) - 8'd1;
+  wire [7:0] slow_top = 8'h7F >> speed;  // 2**(7 - speed) PWM periods
   wire       step     = pwm_wrap && (slow >= slow_top);
 
   always @(posedge clk) begin

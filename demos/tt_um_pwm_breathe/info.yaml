@@ -14,9 +14,13 @@ project:
   source_files:
     - "project.v"
 
+# What a visitor sees on the board's camera after Run, and which inputs to try. The inputs keep what was set
+# last, also by the design before: the factory test leaves input 0 set (the board's SDK sets it).
+camera: "The segments brighten and dim one after another: about 2 seconds a round with the inputs at 0, faster with inputs 0 to 2, at last a steady glow."
+
 pinout:
   # Inputs
-  ui[0]: "Speed bit 0 (phase step every 2^speed PWM periods)"
+  ui[0]: "Speed bit 0 (each step doubles the speed; 0 = slowest)"
   ui[1]: "Speed bit 1"
   ui[2]: "Speed bit 2"
   ui[3]: ""

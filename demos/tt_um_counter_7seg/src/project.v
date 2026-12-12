@@ -18,17 +18,17 @@ module tt_um_counter_7seg (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  wire [3:0] rate  = ui_in[3:0];  // tick every 2**rate clocks
+  wire [3:0] speed = ui_in[3:0];  // tick every 2**(15 - speed) clocks: each step doubles the rate
   wire       pause = ui_in[7];    // hold the current digit
 
-  // Mask of the `rate` lowest bits: the prescaler counts 0 .. top, so one tick every
-  // 2**rate clocks. rate = 15 gives the widest count, 0 .. 32767.
-  wire [14:0] top = ~(15'h7FFF << rate);
+  // The prescaler counts 0 .. top. speed = 0 gives the widest count, 0 .. 32767: one digit a
+  // second at the 32768 Hz clock, which a camera shows with no input touched.
+  wire [14:0] top = 15'h7FFF >> speed;
 
   reg [14:0] prescale;
   reg  [3:0] digit;
 
-  // ">=" rather than "==" so that lowering `rate` while the prescaler is already
+  // ">=" rather than "==" so that raising `speed` while the prescaler is already
   // past the new top still produces a tick instead of wrapping all the way round.
   wire tick = (prescale >= top);
 
