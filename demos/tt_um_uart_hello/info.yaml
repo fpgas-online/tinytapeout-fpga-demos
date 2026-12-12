@@ -14,8 +14,8 @@ project:
   source_files:
     - "project.v"
 
-# What a visitor sees on the board's camera after Run, and which inputs to try. The inputs keep what the design
-# before left: 0 after the idle display, input 0 set after the factory test (the board's SDK sets it).
+# What a visitor sees on the board's camera after Run, and which inputs to try. The inputs keep what was set
+# last, also by the design before: the factory test leaves input 0 set (the board's SDK sets it).
 camera: "One segment stays lit and a second one blinks once a second, when the text is sent. The text itself needs a serial adapter on the board."
 
 pinout:

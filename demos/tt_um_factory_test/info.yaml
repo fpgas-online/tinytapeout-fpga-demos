@@ -14,8 +14,8 @@ project:
   source_files:
     - "tt_um_factory_test.v"
 
-# What a visitor sees on the board's camera after Run, and which inputs to try. The inputs keep what the design
-# before left: 0 after the idle display, input 0 set after the factory test (the board's SDK sets it).
+# What a visitor sees on the board's camera after Run, and which inputs to try. The inputs keep what was set
+# last, also by the design before: the factory test leaves input 0 set (the board's SDK sets it).
 camera: "The segments change many times a second: a binary count, not digits. With input 0 at 0 the count stops, and they show the bidirectional pins."
 
 pinout:
