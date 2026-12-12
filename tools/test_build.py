@@ -24,15 +24,15 @@ def test_the_camera_line_is_in_the_entry():
     assert build.demo_entry(INFO)["camera"] == "A digit counts."
 
 
-@pytest.mark.parametrize("camera", [None, "", "  ", 5])
-def test_a_demo_without_a_camera_line_is_refused(camera):
+@pytest.mark.parametrize("camera", [None, "", "  ", 5, "x" * (build.MAX_CAMERA_CHARS + 1)])
+def test_a_demo_without_a_usable_camera_line_is_refused(camera):
     with pytest.raises(AssertionError, match="tt_um_demo_a.*camera"):
         build.demo_entry({**INFO, "camera": camera})
 
 
 def test_every_demo_here_has_a_camera_line():
     for _dir, info in build.discover(build.ROOT / "demos"):
-        assert len(build.demo_entry(info)["camera"]) <= build.MAX_CAMERA_CHARS
+        assert build.demo_entry(info)["camera"]
 
 
 def test_clock_zero_is_null():

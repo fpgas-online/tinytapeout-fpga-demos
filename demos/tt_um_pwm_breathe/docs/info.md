@@ -3,7 +3,7 @@
 Eight independent 8-bit PWM channels, one per `uo_out` pin, driven by a shared triangle wave.
 Each channel takes the triangle at a different phase - one eighth of the full cycle apart -
 so a bar of eight LEDs on the output header looks like a wave of brightness travelling along
-it and back, over and over. It is the "is the board alive and is the clock running?" demo.
+it from bit 7 to bit 0, over and over. It is the "is the board alive and is the clock running?" demo.
 
 How it works:
 
@@ -21,7 +21,7 @@ breath takes about 1.7 s with `ui[2:0]` = 0, down to about 13 ms with `ui[2:0]` 
 Select this demo on the board page at <https://tinytapeout.fpgas.online/> and release reset.
 
 1. Leave `ui[2:0]` at 0 for the slowest, most obvious breathing.
-2. Watch the eight `uo_out` LEDs: the brightness peak sweeps along the bar and back.
+2. Watch the eight `uo_out` LEDs: the brightness peak sweeps along the bar from bit 7 to bit 0, then starts at bit 7 again.
 3. Raise `ui[2:0]` towards 7 to speed the wave up until it blurs together.
 4. Assert reset: all channels restart from the same phase (a static staircase of brightness
    across the bar) and the wave starts again from there.

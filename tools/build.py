@@ -32,6 +32,7 @@ def demo_entry(info: dict) -> dict:
     name = p["top_module"]
     camera = info.get("camera")  # ours, not in Tiny Tapeout's schema
     assert isinstance(camera, str) and camera.strip(), f"{name}: info.yaml has no `camera` line (what a visitor sees)"
+    assert len(camera.strip()) <= MAX_CAMERA_CHARS, f"{name}: the `camera` line is over {MAX_CAMERA_CHARS} characters"
 
     def arr(prefix):
         return [str(pin.get(f"{prefix}[{i}]", "") or "") for i in range(8)]
