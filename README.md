@@ -13,7 +13,7 @@ board needs a curated set of ready-to-load bitstreams plus a JSON index describi
 is where that set lives: every demo is a normal Tiny Tapeout template project (the same layout
 you'd submit to a TT shuttle), built here instead of taped out, and packaged as one rolling deb.
 The deb goes into the shared Pi root when that root is next built, and the Pis get it when they
-boot that root ([`ansible/roles/onpi/tasks/tt.yml`](https://github.com/fpgas-online/fpgas.online-infra/blob/main/ansible/roles/onpi/tasks/tt.yml#L19-L36) in fpgas.online-infra).
+boot that root ([`ansible/roles/onpi/tasks/tt.yml`](https://github.com/fpgas-online/fpgas.online-infra/blob/main/ansible/roles/onpi/tasks/tt.yml#L19-L37) in fpgas.online-infra).
 
 ## Layout
 
@@ -136,7 +136,7 @@ and pulls in any release asset it doesn't already have, so a green `main` build 
 repo without any token or manual step in this repo. Updating a demo (or adding a new one) is
 exactly "merge a PR to `main`": the next scheduled apt pull picks up the new deb, the next build of the
 shared Pi root installs it, and the Pis get it when they boot that root
-([`tt.yml`](https://github.com/fpgas-online/fpgas.online-infra/blob/main/ansible/roles/onpi/tasks/tt.yml#L19-L36)).
+([`tt.yml`](https://github.com/fpgas-online/fpgas.online-infra/blob/main/ansible/roles/onpi/tasks/tt.yml#L19-L37)).
 
 ## Attribution
 
