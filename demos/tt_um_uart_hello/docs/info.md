@@ -6,10 +6,10 @@ message `Hello from Tiny Tapeout FPGA\r\n` out of `uo[0]` as 9600 baud 8N1 seria
 
 The bit rate comes from a simple divider: the project clock is 1 MHz and
 1000000 / 9600 = 104, so each bit is held for 104 clock cycles. That gives 9615 baud, which is
-0.16% off 9600 - far inside the ~2% that 8N1 framing tolerates.
+0.16% off 9600.
 
-`uo[1]` mirrors the transmitter's busy flag, so an LED on that pin flickers while the message
-goes out and is dark in the gap between messages. A rising edge on `ui[0]` starts the message
+`uo[1]` mirrors the transmitter's busy flag, so an LED on that pin is steadily lit while the
+message goes out and is dark in the gap between messages ([`src/project.v`](https://github.com/fpgas-online/tinytapeout-fpga-demos/blob/main/demos/tt_um_uart_hello/src/project.v#L87-L107)). A rising edge on `ui[0]` starts the message
 straight away instead of waiting for the next automatic repeat; edges that arrive while a
 message is already in flight are ignored (there is no queue). The input is passed through a
 two-flop synchroniser first, so a button or a host GPIO can drive it safely.

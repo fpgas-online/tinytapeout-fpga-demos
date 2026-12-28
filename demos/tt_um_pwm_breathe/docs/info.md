@@ -2,8 +2,8 @@
 
 Eight independent 8-bit PWM channels, one per `uo_out` pin, driven by a shared triangle wave.
 Each channel takes the triangle at a different phase - one eighth of the full cycle apart -
-so a bar of eight LEDs on the output header looks like a wave of brightness travelling along
-it and back, over and over. It is the "is the board alive and is the clock running?" demo.
+so a bar of eight LEDs on the output header looks like a wave of brightness travelling one way
+along it and starting again at the other end, over and over ([`src/project.v`](https://github.com/fpgas-online/tinytapeout-fpga-demos/blob/main/demos/tt_um_pwm_breathe/src/project.v#L50-L61)). It is the "is the board alive and is the clock running?" demo.
 
 How it works:
 
@@ -21,10 +21,12 @@ breath takes about 13 ms with `ui[2:0]` = 0, up to about 1.7 s with `ui[2:0]` = 
 Select this demo on the board page at <https://tinytapeout.fpgas.online/> and release reset.
 
 1. Set `ui[2:0]` = 7 (all three switches on) for the slowest, most obvious breathing.
-2. Watch the eight `uo_out` LEDs: the brightness peak sweeps along the bar and back.
+2. Watch the eight `uo_out` LEDs: the brightness peak moves one way along the bar and starts
+   again at the other end.
 3. Lower `ui[2:0]` towards 0 to speed the wave up until it blurs together.
-4. Assert reset: all channels restart from the same phase (a static staircase of brightness
-   across the bar) and the wave starts again from there.
+4. Hold reset: channel 0 is off and the other seven are fully on, as the PWM counter and the
+   phase are held at 0. Release it: the channels, still an eighth of a cycle apart, show a
+   staircase of brightness across the bar, which then moves ([`src/project.v`](https://github.com/fpgas-online/tinytapeout-fpga-demos/blob/main/demos/tt_um_pwm_breathe/src/project.v#L32-L61)).
 
 ## Pinout
 
