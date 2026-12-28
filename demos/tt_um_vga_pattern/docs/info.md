@@ -24,6 +24,8 @@ black outside the visible area, as VGA requires.
 Select this demo on the board page at <https://tinytapeout.fpgas.online/>, plug a Tiny VGA
 PMOD into the output header, connect a monitor, and release reset. The project clock must be
 25.175 MHz (that is what `clock_hz` requests).
+The site's camera shows the board only, and no VGA screen, so the picture cannot be seen on
+the site ([board page](https://github.com/fpgas-online/fpgas.online-site/blob/main/ttsite/src/ttsite/templates/ttsite/board.html#L66)): it needs a monitor at the board.
 
 1. Check the monitor reports a 640x480 60 Hz mode.
 2. Check that the top half shows eight equal bars, brightest (white) on the left.

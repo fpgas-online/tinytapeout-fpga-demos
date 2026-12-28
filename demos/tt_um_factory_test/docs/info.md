@@ -1,8 +1,11 @@
 ## What it does
 
 This is the Tiny Tapeout *factory test* design: the smallest possible "is this thing alive?"
-design, used by Tiny Tapeout itself to check a freshly bonded chip (and, here, a freshly
-flashed FPGA board). It has two modes, selected by `ui[0]`:
+design, used by Tiny Tapeout itself to check a freshly bonded chip. On fpgas.online the
+chip's own factory test, on a board with a Tiny Tapeout chip, carries the boot check's wiring
+test ([test-designs](https://github.com/fpgas-online/fpgas.online-test-designs/blob/main/designs/_host/README.md#L14)), and the bridge daemon puts such a board, which starts with that test
+loaded, into a safe state ([fpgas.online-tt](https://github.com/fpgas-online/fpgas.online-tt/blob/main/README.md#L231-L235)). This FPGA build is one of the demos a visitor can run. It
+has two modes, selected by `ui[0]`:
 
 * **Counter mode** (`ui[0]` = 1) — a free-running 8-bit counter is driven onto both `uo_out`
   and the bidirectional pins (`uio_oe` = `0xff`, so all eight `uio` pins are outputs). The
@@ -20,8 +23,11 @@ The Verilog is copied verbatim from `test/tt_um_factory_test.v` in
 
 ## How to test
 
-On the board page at <https://tinytapeout.fpgas.online/>, select this demo and start the
-clock (any speed; a slow clock such as 10 Hz makes the counting visible on the output LEDs).
+On the board page at <https://tinytapeout.fpgas.online/>, select this demo and press **Run**.
+Run sends no clock for it (`clock_hz: 0`, [`info.yaml`](https://github.com/fpgas-online/tinytapeout-fpga-demos/blob/main/demos/tt_um_factory_test/info.yaml#L8)), so the board clocks it at
+100 Hz, as the board page says for a load with no clock ([board page](https://github.com/fpgas-online/fpgas.online-site/blob/main/ttsite/src/ttsite/templates/ttsite/board.html#L75)). For another
+speed, such as 10 Hz to make the counting easier to follow, set the clock in the Commander's
+**Config** tab, as the board page says.
 
 1. Set `ui[0]` = 1 and release reset. The `uo_out` LEDs count up in binary; `uo[0]` blinks
    fastest, `uo[7]` slowest.

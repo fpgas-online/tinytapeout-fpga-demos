@@ -11,15 +11,17 @@ FabricFox breakout board over a browser. The `fpgas-online-tt` daemon on the Pi 
 board needs a curated set of ready-to-load bitstreams plus a JSON index describing each one
 (title, pinout, clock) so the UI can render a picker without any board-side synthesis. This repo
 is where that set lives: every demo is a normal Tiny Tapeout template project (the same layout
-you'd submit to a TT shuttle), built here instead of taped out, and packaged as one rolling deb
-that the Pi image installs and upgrades automatically.
+you'd submit to a TT shuttle), built here instead of taped out, and packaged as one rolling deb.
+The deb goes into the shared Pi root when that root is next built, and the Pis get it when they
+boot that root ([`ansible/roles/onpi/tasks/tt.yml`](https://github.com/fpgas-online/fpgas.online-infra/blob/main/ansible/roles/onpi/tasks/tt.yml#L19-L36) in fpgas.online-infra).
 
 ## Layout
 
 ```
 demos/<name>/
   info.yaml       Tiny Tapeout project info (TT template schema, yaml_version 6)
-  src/*.v         Verilog sources (project.v is the top module; extra files as needed)
+  src/*.v         Verilog sources (the module info.yaml's top_module names, in <top_module>.v
+                  or project.v; extra files as needed)
   docs/info.md    what it does / how to test / pinout table
   test/           optional cocotb testbench (Makefile, tb.v, test.py)
 
@@ -33,7 +35,8 @@ tools/test_build.py  pytest coverage for the index derivation (no toolchain need
 packaging/deb-version.py   git-describe-derived package version (see fpgas.online-tt)
 nfpm.yaml                  packages bundle/ as the fpgas-online-tt-demos deb
 
-.github/workflows/ci.yml        lint, test, sim (cocotb), build (bundle + deb) on every push/PR
+.github/workflows/ci.yml        lint, test, sim (cocotb), build (bundle + deb) on pushes to main
+                                and on pull requests
 .github/workflows/build-deb.yml publish the deb to the current series' rolling release
 ```
 
@@ -78,7 +81,9 @@ description, test procedure, and pin table.
    into something synthesizable standalone (the real TT flow does this at tapeout time; here
    it happens per demo, per build).
 2. `yosys -p "synth_ice40 -top tt_fpga_top -json out.json" tt_fpga_top.v <sources>`
-3. `nextpnr-ice40 --up5k --package sg48 --pcf harness/tt_fpga_fabricfox.pcf --pcf-allow-unconstrained --json out.json --asc out.asc`
+3. `nextpnr-ice40 --up5k --package sg48 --pcf harness/tt_fpga_fabricfox.pcf --pcf-allow-unconstrained --json out.json --asc out.asc`,
+   plus `--freq <MHz>` when the demo's `info.yaml` sets `clock_hz` (`tools/build.py`:
+   `if freq_mhz:` … `nextpnr += ["--freq", str(freq_mhz)]`)
 4. `icepack out.asc <name>.bin`
 
 The resulting `bundle/<name>.bin` is checked for the iCE40 bitstream preamble
@@ -99,7 +104,8 @@ named `yosys`, `nextpnr-ice40`, `icepack`. CI always uses
 
 ## CI and the rolling release
 
-`.github/workflows/ci.yml` (workflow name `CI`) runs on every push and PR:
+`.github/workflows/ci.yml` (workflow name `CI`) runs on every push to `main` and on every pull
+request:
 
 - **lint** — `ruff check .` (the repo's own pinned ruff via `uv sync`, not a floating latest)
 - **test** — `pytest tools` (the index-derivation unit tests, no toolchain needed)
@@ -125,12 +131,12 @@ monotonically with every commit on `main` without any manual version bump.
 
 The [`fpgas-online/apt`](https://github.com/fpgas-online/apt) repo polls the repos listed in
 its `tools/package_sources.toml` (this repo is one of them, as
-`"fpgas-online-tt-demos" = "fpgas-online/tinytapeout-fpga-demos"`) on a schedule (every 15
-minutes) and pulls in any release asset it doesn't already have, so a green `main` build
-reaches the apt repo — and from there, Pi nodes that poll it — without any token or manual
-step in this repo. Updating a demo (or adding a new one) is exactly "merge a PR to `main`":
-the next scheduled apt pull picks up the new deb, and Pi nodes upgrade it on their next
-package-manager run.
+`"fpgas-online-tt-demos" = "fpgas-online/tinytapeout-fpga-demos"`) on a schedule (how often it runs: [its README](https://github.com/fpgas-online/apt#pull-based-ingest-primary-path-secretless))
+and pulls in any release asset it doesn't already have, so a green `main` build reaches the apt
+repo without any token or manual step in this repo. Updating a demo (or adding a new one) is
+exactly "merge a PR to `main`": the next scheduled apt pull picks up the new deb, the next build of the
+shared Pi root installs it, and the Pis get it when they boot that root
+([`tt.yml`](https://github.com/fpgas-online/fpgas.online-infra/blob/main/ansible/roles/onpi/tasks/tt.yml#L19-L36)).
 
 ## Attribution
 
